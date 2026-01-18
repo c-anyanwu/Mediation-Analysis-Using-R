@@ -1,0 +1,175 @@
+---
+title: "Assignment 2: Mediation Analysis"
+author: "PSYC489K"
+format: html
+editor: visual
+---
+
+# Instructions
+
+This assignment is going to test your skills in mediation analysis. (Both simple and more complicated models.) The slides for both units and textbook are **critical** to your success here.
+
+**Disclaimer:** Do not use techniques or code we didn't learn in class (e.g., from an obscure package) and do not give me code written by ChatGPT. I know how it writes code. Email me a question or reach out to a classmate if anything is unclear or you need help.
+
+Write answers in this Quarto document as text and add code chunks using the **insert** tab above as needed. (See Assignment 1 for formatting guidelines/recommendations.)
+
+# Questions (32 pts total)
+
+The data for this assignment come from a study on product weight and perceptions of quality. Specifically, this study investigated whether artificially weighting chocolate wrappers caused people to perceive the flavor as more intense, and thus, make them more likely to purchase it. This information is valuable to both businesses and consumers, as the former want to sell products and the latter want to avoid tricks that business can play to increase sales without increasing quality. The data we use are the original data from the study. The variables we will be looking at are:
+
+-   **flav_intense**: Ratings of intensity/potency of flavor, high scores = more intense (Range: 1-7)
+
+-   **flav_eval**: Ratings of flavor, higher scores = better evaluation (Range: 1-7)
+
+-   **packweight**: Experimental manipulation, 1 = light packaging, 2 = heavy packaging
+
+-   **purchase**: Willingness to pay where higher scores = greater willingness (Range: 0-10)
+
+-   **sex**: A participant's biological sex (56.12% female)
+
+-   **age**: A participant's age at the time of the study (Range: 17-36)
+
+## Hypotheses
+
+The authors hypothesized that package weight would predict likelihood to purchase the chocolate, but only first because it would increase intensity and enjoyment of flavor. They wanted to control for sex and age in all model equations. In other words, the variables fit the roles identified below:
+
+**Predictor (*X*):** Package weight (packweight)
+
+**Mediator 1 (*M1*):** Flavor intensity (flav_intense)
+
+**Mediator 2 (*M2*):** Flavor evaluation (flav_eval)
+
+**Outcome (*Y*):** Purchase likelihood (purchase)
+
+**Covariates:** Age and sex
+
+We will be using **bootstrapping** for all analyses. Remember that if you use PROCESS, you only need to add contrast = 1 (raw difference) or contrast = 2 (difference in absolute values) to compare indirect effects.
+
+## Question 1: Data Exploration (2 pts)
+
+Load the ggplot2 and jtools packages. Read the data in to an object called **chocolate** and summarize it.
+
+```{r}
+# load packages
+library(ggplot2)
+library(jtools)
+
+# read in data 
+chocolate <- read.csv("chocolate.csv")
+# summarize data
+summary(chocolate)
+```
+
+## Question 2: Two Simple Mediation Models (8 pts)
+
+We're going to start by fitting two simple mediation models to the data: one with flavor intensity as the mediator and one with flavor evaluation as a mediator. **Remember to control for sex and age and compare the indirect effects if it is possible.** Please follow this framework:
+
+### Model Equations (can be for both models, don't need error term)
+
+Y = dy +c'X + bM M2 Equation:
+
+Fit the models (can be both in same chunk)
+
+```{r}
+head(chocolate)
+```
+
+```{r}
+# Model 1 is for Flavor intensity as the mediator
+model1 <- process(data = chocolate, y = "purchase", x = "X...packweight", 
+                  m = "flav_intense", cov = c("sex", "age"), model = 4)
+```
+
+```{r}
+# Model 2 has the flavor evaluator as the mediator
+ model2 <- process(data = chocolate, y = "purchase", x = "X...packweight", 
+                  m = "flav_eval", cov = c("sex", "age"),
+                  model = 4)
+```
+
+### Model Results (Write-up can be for both models)
+
+M1 Analysis: Heavier packaging did not have a signifcant impact on a particpant's willingness to purchase the chocolate (p = 0.38). However, the percieved flavor intensity was increased by heavier packaging ( a = 0.70, p = 0.003) and that greater percieved flavor predicted a higher likelihood of purchase ( b = 0.54, p = \<0.0001). So overall the indirect effect of packaging (a x b : 0.38) and the direct effect of packaging was not significant.
+
+M2 Analysis: The heavier package also did not predict how likely product purchase was as the p value was 0.56. But the heavier packaging led to better flavor evaluations.Overall, the direct effect of packaging on purchase remained non-significant (c' = -0.21, p = 0.56)
+
+## Question 3: Parallel Mediation Model (8 pts)
+
+We're going to fit a parallel multiple mediation model to the data where flavor intensity and flavor evaluation are mediators. Remember to control for sex and age and compare the indirect effects if it is possible. Please follow this framework:
+
+### Model Equations (don't need error term)
+
+Y = dy +c'X+b1M1 + b2M2
+
+### Fit the models
+
+```{r}
+model3 <- process(data = chocolate, y = "purchase", x = "X...packweight",
+                          m = c("flav_intense", "flav_eval"), 
+                          cov = c("sex", "age"), 
+                          model = 4)
+```
+
+### Model Results (Write-up)
+
+The direct effect of packaging on purchases as not significant (c' = -0.44, and p =0.23). The packaging increased flavor evaluation (a2 = 0.65, p = 0.014) and the flavor intensity (a1 = 0.70, p = 0.003). So both of the mediators predicted the purchase (flavor intensity p = 0.002/ flavor evaluation p = 0.016). Also the total inditect effect is 0.49 and that suggests heavier packaging impacts purchasing through evaluation and intensity.
+
+## Question 4: Serial Mediation Model (8 pts)
+
+We're going to fit a serial multiple mediator model, where the order is X -\> M1 -\> M2 -\> Y (i.e., packweight -\> flav_intense -\> flav_eval -\> purchase). Remember to control for sex and age and compare the indirect effects if it is possible. Please follow this framework:
+
+### Model Equations (don't need error term)
+
+Y = dy +c'X+b1M1 + b2M2
+
+### Fit the models
+
+```{r}
+# The Serial Mediation model goes from pacweight -> flav_intense -> flav_eval -> purchase
+model4 <- process(data = chocolate, y = "purchase", x = "X...packweight",
+                        m = c("flav_intense", "flav_eval"),
+                        cov = c("sex", "age"),
+                        model = 6)
+
+```
+
+### Model Results (Write-up)
+
+Like the other models the direct effect of packaging on purchase is not significant (c' = -0.44, p = 0.23). Packaging increased flavor intensity (p = 0.003) and that in turn predicted higher flavor evaluation (d = 0.37, p = \<0.001). The total indirect effect (0.49) and the model as a whole supports the idea that heavier packaging increases perceived intensity, which improves evaluation, leading to greater purchasing.
+
+## Question 5: Model Selection (6 pts)
+
+Based on the rationale, I would say model 4 does the best job of capturing the reality of a situation. This is because the serial model captures how the different variables can impact the likelihood of purchase. The product packaging can impact the percieved intensity of a product which then impacts how consumers evaluate it, ultimately shaping how likely someone is to purchase the product again.
+
+## Bonus: Data Visualization/Conceptual Diagram of Chosen Model (3 pts)
+
+Using the ggplot2 code below, visualize whatever paths are part of the indirect effect(s) from your chosen model. Copy/paste these plots onto a conceptual diagram for your hypotheses and fill in the paths with estimates. This diagram can be turned in as a .pptx, .jpg, or another file type on the bonus submission question.
+
+3 Indirect effects
+
+1.  packweight ??? flav_intense ??? purchase
+2.  packweight ??? flav_eval ??? purchase
+3.  packweight ??? flav_intense ??? flav_eval ??? purchase
+
+```{r}
+#packweight ??? flav_intense (Most models found relationships between this variable)
+ggplot(data=chocolate, aes(x=as.factor(X...packweight), y=flav_intense)) + 
+  geom_boxplot() + 
+  labs(x = "Packweight (1=light, 2=heavy)", y = "Flavor Intensity")
+
+
+# flav_intense vs flav_eval
+ggplot(chocolate, aes(x = flav_intense, y = flav_eval)) +
+  geom_point() +
+  geom_smooth(method = "lm") +
+  labs(x = "Flavor Intensity", y = "Flavor Evaluation")
+
+
+# flav_intense vs purchase
+ggplot(chocolate, aes(x = flav_intense, y = purchase)) +
+  geom_point() +
+  geom_smooth(method = "lm") +
+  labs(x = "Flavor Intensity", y = "Purchase Likelihood")
+```
+
+Render the document and upload the .html file to the ELMS portal. Thank you! :)
