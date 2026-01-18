@@ -1,0 +1,85 @@
+---
+title: "Final Project"
+author: "Blossom Anyanwu"
+format: html
+editor: visual
+---
+
+## Load Libraries
+
+```{r}
+library(ggplot2) 
+library(jtools) 
+source("~/Downloads/process.R")
+```
+
+```{r}
+library(tidyverse) # Required Library to clean the CDC Data and create a newly merged data set
+```
+
+## Data Set Loading + Merge
+
+```{r}
+# Load in X and Y Data sets 
+depression <- read.csv("depressrate.csv")
+housingage <- read.csv("houseages.csv")
+# Load in Mediator Data sets 
+park <- read.csv("percentoftrackbypark.csv")
+internet <- read.csv("internetaccess.csv")
+
+# Filter Unneeded Columns
+# Only keep relevant columns. You can drop the "Data.. Comment" columns as they are empty for all original datasets 
+internet <- select(internet, State, StateFIPS, CensusTract, `Census.Tract`, Value)
+park <- select(park, State, StateFIPS, CensusTract, `Census.Tract`, Value)
+housingage <- select(housingage, State, StateFIPS, CensusTract, `Census.Tract`, Value)
+depression<- select(depression, State, StateFIPS, CensusTract, `Census.Tract`, Value)
+```
+
+```{r}
+# Change Value Columns to names of Variables for clarity when analyzing the data with PROCESS
+internet <- rename(internet, internetpercent = Value)
+park <- rename(park, parkpercent = Value) 
+housingage <- rename(housingage, oldhousepercent = Value)
+depression <- rename(depression, depresspercent = Value)
+```
+
+```{r}
+# Create a list with all of the data sets. Include the X and Y datasets and the mediator datasets 
+data_list <- list(depression, housingage, park, internet)
+
+# Merge all datasets sequentially based on shared ID Columns (all.x = TRUE for keeping all rows)
+merged_data <- reduce(data_list, function(x, y) merge(x, y, by = c("State", "CensusTract", "Census.Tract", "StateFIPS"), all.x = TRUE))
+# Look at merged data set to ensure data is correct and properly formatted
+head(merged_data)
+```
+
+```{r}
+# Remove "%" symbol using gsub. You are unable to analyze in PROCESS as R doesn't read the values as integers in their current state
+merged_data$depresspercent<- gsub("%", "", merged_data$depresspercent)
+merged_data$internetpercent <- gsub("%", "", merged_data$internetpercent)
+merged_data$oldhousepercent <- gsub("%", "", merged_data$oldhousepercent)
+merged_data$parkpercent <- gsub("%", "", merged_data$parkpercent)
+```
+
+```{r}
+# Convert the column to numeric for analysis
+merged_data$depresspercent <- as.numeric(merged_data$depresspercent)
+merged_data$internetpercent <- as.numeric(merged_data$internetpercent)
+merged_data$oldhousepercent <- as.numeric(merged_data$oldhousepercent)
+merged_data$parkpercent <- as.numeric(merged_data$parkpercent)
+```
+
+# Mediation Analysis Work
+
+```{r}
+# Parallel Mediation Analysis 
+# Use Model 4 and input your two mediators using "m = c("M1", "Mk"))"
+# Using 5000 bootstraps by default; seed for reproducibility
+process(data=merged_data, y = "depresspercent", m = c("internetpercent","parkpercent"), x = "oldhousepercent",model = 4, seed = 489, progress = 0, contrast =1,total=1)
+```
+
+Bonus Points: Clean, concise, and heavily commented report showing thorough understanding of coding hygiene and reproducibility
+
+For this requirement I included notes within my lines of code that provide explanations and instructions if someone wanted to query data from the CDC site and perform a similar study. The project required us to conduct a parallel mediation analysis in R using the PROCESS script to see the relationship between an X and Y variables as effected by two different mediators. Good coding hygiene was followed by properly loading the required libraries, importing the data from a reputable source, and cleaning the data for analysis. The names of columns were changed so the data set created is easy for others to use and understand.
+
+Note: The rubric mentioned that students using techniques not covered in class would receive a sizable deduction from their final projects. I used the package tidyverse in the past to create this data set for a previous exploration. However, for the sake of data hygiene and reproducibility I wanted to share the process with which the first data set was made. This way anyone who sees this could reproduce it with different variables and mediators. This is a late ask but would that negatively impact the points I receive? I am submitting this process regardless as it is an important part of my project.
